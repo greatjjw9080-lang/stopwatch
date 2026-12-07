@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>떠나가는 배 · 스탑워치</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", serif;
+    background: radial-gradient(ellipse at top, #222b38 0%, #0a0e14 72%);
+    color: #e4e6e8;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px 16px;
+  }
+  .wrap { width: 100%; max-width: 440px; text-align: center; }
+
+  .scene {
+    width: 100%;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 0 1px rgba(228,230,232,0.08);
+    display: block;
+  }
+
+  h1 {
+    margin: 22px 0 6px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    color: #e9c98f;
+  }
+  .sub { font-size: 12px; letter-spacing: 0.12em; color: #7c8592; line-height: 1.7; margin-bottom: 18px; }
+
+  .display {
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(46px, 14vw, 66px);
+    font-weight: 200;
+    margin-bottom: 26px;
+    text-shadow: 0 0 22px rgba(233,201,143,0.2);
+  }
+  .display .ms { color: #b59a6e; font-size: 0.6em; }
+
+  .buttons { display: flex; gap: 16px; margin-bottom: 26px; }
+  button {
+    flex: 1;
+    height: 60px;
+    border-radius: 30px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.05s, background 0.2s;
+  }
+  button:active { transform: scale(0.97); }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { opacity: 0.35; cursor: default; }
+  #lapBtn { background: rgba(228,230,232,0.05); color: #e4e6e8; border: 1px solid rgba(228,230,232,0.22); }
+  #startBtn.start { background: linear-gradient(135deg, #f0d39b, #c9934f); color: #1a140c; border: none; }
+  #startBtn.stop { background: rgba(255,140,130,0.1); color: #ff9e92; border: 1px solid rgba(255,140,130,0.4); }
+
+  ul { list-style: none; text-align: left; border-top: 1px solid rgba(228,230,232,0.1); }
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 11px 6px;
+    border-bottom: 1px solid rgba(228,230,232,0.1);
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+  }
+  li span:first-child { font-family: "Noto Serif KR", "Batang", serif; color: #8b939e; }
+  li.best span { color: #9ad8b8; }
+  li.worst span { color: #ff9e92; }
+  .hint { margin-top: 22px; font-family: "Segoe UI", sans-serif; font-size: 12px; color: #4d5560; }
+
+  /* 애니메이션: 실행 중에만 움직임 */
+  .anim { animation-play-state: paused; }
+  body.running .anim { animation-play-state: running; }
+
+  .cloudsFar  { animation: slide 90s linear infinite; }
+  .cloudsNear { animation: slide 50s linear infinite; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-400px); } }
+
+  .wave1 { animation: drift 4.5s linear infinite; }
+  .wave2 { animation: drift 7s linear infinite reverse; }
+  .wave3 { animation: drift 11s linear infinite; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-200px); } }
+
+  .rock {
+    transform-box: fill-box;
+    transform-origin: 50% 90%;
+    animation: rock 2.6s ease-in-out infinite;
+  }
+  @keyframes rock {
+    0%,100% { transform: rotate(-5deg) translateY(0); }
+    50%     { transform: rotate(4deg) translateY(3px); }
+  }
+  .lamp { animation: flicker 1.8s ease-in-out infinite; }
+  @keyframes flicker { 0%,100% { opacity: 1; } 40% { opacity: 0.6; } 60% { opacity: 0.9; } }
+  .glow { animation: breathe 6s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { opacity: 0.75; } 50% { opacity: 1; } }
+
+  .drop { animation-name: rain; animation-timing-function: linear; animation-iteration-count: infinite; }
+  @keyframes rain {
+    from { transform: translate(0, -30px); }
+    to   { transform: translate(-70px, 280px); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <svg class="scene" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" aria-label="겨울비 내리는 거친 바다를 홀로 떠나가는 배">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#151b24"/>
+        <stop offset="0.55" stop-color="#343e4c"/>
+        <stop offset="1" stop-color="#5c636c"/>
+      </linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#34404e"/>
+        <stop offset="1" stop-color="#070b11"/>
+      </linearGradient>
+      <radialGradient id="hope" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#ffd79a" stop-opacity="0.95"/>
+        <stop offset="0.4" stop-color="#e7a865" stop-opacity="0.45"/>
+        <stop offset="1" stop-color="#e7a865" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#ffd58a" stop-opacity="0.9"/>
+        <stop offset="1" stop-color="#ffd58a" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <!-- 잿빛 겨울 하늘 -->
+    <rect width="400" height="150" fill="url(#sky)"/>
+    <!-- 수평선 너머 따뜻한 땅의 빛 -->
+    <ellipse class="glow anim" cx="300" cy="150" rx="90" ry="34" fill="url(#hope)"/>
+
+    <!-- 먹구름 (JS로 생성) -->
+    <g id="cloudsFar"  class="cloudsFar anim"  fill="#4a525d" opacity="0.8"></g>
+    <g id="cloudsNear" class="cloudsNear anim" fill="#262d37" opacity="0.92"></g>
+
+    <!-- 바다 -->
+    <rect y="150" width="400" height="100" fill="url(#sea)"/>
+    <!-- 빛의 반사 -->
+    <g fill="#f0c483" opacity="0.55">
+      <rect x="284" y="154" width="32" height="1.6" rx="0.8"/>
+      <rect x="290" y="160" width="20" height="1.6" rx="0.8" opacity="0.7"/>
+      <rect x="295" y="167" width="10" height="1.4" rx="0.7" opacity="0.5"/>
+    </g>
+
+    <!-- 먼 물결 -->
+    <g class="wave3 anim" fill="none" stroke="#8d98a6" stroke-opacity="0.35" stroke-width="1">
+      <path d="M0,162 q12,-5 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0"/>
+    </g>
+    <g class="wave2 anim" fill="#1c2531" opacity="0.8">
+      <path d="M0,184 q25,-10 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 V250 H0 Z"/>
+    </g>
+
+    <!-- 배 (JS가 위치/크기 조절) -->
+    <g id="ship">
+      <g class="rock anim">
+        <!-- 거친 항적 -->
+        <path d="M-34,6 Q-55,10 -80,6 M-30,9 Q-50,14 -70,12" stroke="#c9d0d8" stroke-opacity="0.35" stroke-width="1.4" fill="none"/>
+        <!-- 돛대 -->
+        <line x1="0" y1="2" x2="0" y2="-54" stroke="#1a1512" stroke-width="2.2"/>
+        <!-- 찬바람을 가득 안은, 비에 젖은 돛 -->
+        <path d="M2,-52 Q34,-34 25,-6 L2,-6 Z" fill="#b9b4a8"/>
+        <path d="M8,-40 Q18,-28 16,-10 M14,-44 Q26,-30 22,-9" stroke="#8f8a80" stroke-width="0.8" fill="none" opacity="0.8"/>
+        <path d="M-2,-46 Q-24,-28 -20,-8 L-2,-8 Z" fill="#a7a296"/>
+        <path d="M-7,-34 Q-14,-22 -12,-10" stroke="#837e73" stroke-width="0.8" fill="none" opacity="0.8"/>
+        <!-- 바람에 나부끼는 깃발 -->
+        <path d="M0,-54 Q7,-56 13,-51 Q7,-50 0,-48 Z" fill="#9c3b30"/>
+        <!-- 선체 -->
+        <path d="M-33,-4 L33,-4 Q29,8 21,11 L-23,11 Q-31,7 -33,-4 Z" fill="#2a221d"/>
+        <rect x="-31" y="-4" width="62" height="2" fill="#5a4636"/>
+        <!-- 고물의 작은 등불 -->
+        <circle class="lamp anim" cx="-27" cy="-9" r="7" fill="url(#lampGlow)"/>
+        <circle class="lamp anim" cx="-27" cy="-9" r="1.6" fill="#ffe1a6"/>
+        <line x1="-27" y1="-7" x2="-27" y2="-4" stroke="#1a1512" stroke-width="1"/>
+      </g>
+    </g>
+
+    <!-- 가까운 거친 파도 (배 앞) -->
+    <g class="wave1 anim">
+      <path d="M0,224 q25,-14 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 V250 H0 Z" fill="#070b11" opacity="0.92"/>
+      <path d="M0,224 q25,-14 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0" fill="none" stroke="#dfe5ec" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="14 36" stroke-dashoffset="-6"/>
+    </g>
+
+    <!-- 겨울비 (JS로 생성) -->
+    <g id="rain" stroke="#c4ccd6" stroke-linecap="round"></g>
+  </svg>
+
+  <h1>떠나가는 배</h1>
+  <p class="sub">정태춘 「떠나가는 배」 (1984)<br>겨울비 젖은 돛으로 거친 바다를 홀로 건너는 배</p>
+
+  <div class="display" id="display">00:00<span class="ms">.00</span></div>
+  <div class="buttons">
+    <button id="lapBtn" disabled>랩</button>
+    <button id="startBtn" class="start">출항</button>
+  </div>
+  <ul id="laps"></ul>
+  <p class="hint">Space: 출항/정박 · L: 랩 · R: 리셋 · 배는 1분마다 수평선 너머 빛 속으로 사라집니다</p>
+</div>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const lapBtn = document.getElementById('lapBtn');
+  const lapsEl = document.getElementById('laps');
+  const ship = document.getElementById('ship');
+
+  // 먹구름: 400px 폭 패턴을 두 번 그려 끊김 없이 흘러가게
+  function makeClouds(id, count, yMin, yMax, rMin, rMax, avoidGap) {
+    const g = document.getElementById(id);
+    const pieces = [];
+    for (let i = 0; i < count; i++) {
+      let x = (i / count) * 400 + Math.random() * 20;
+      const y = yMin + Math.random() * (yMax - yMin);
+      // 수평선 빛이 보이도록 오른쪽 아래쪽은 비워 둠
+      if (avoidGap && x > 250 && x < 350 && y > 95) continue;
+      pieces.push([x, y, rMin + Math.random() * (rMax - rMin)]);
+    }
+    for (const off of [0, 400]) {
+      for (const [x, y, r] of pieces) {
+        const e = document.createElementNS(NS, 'ellipse');
+        e.setAttribute('cx', (x + off).toFixed(1));
+        e.setAttribute('cy', y.toFixed(1));
+        e.setAttribute('rx', (r * 1.8).toFixed(1));
+        e.setAttribute('ry', r.toFixed(1));
+        g.appendChild(e);
+      }
+    }
+  }
+  makeClouds('cloudsFar', 14, 30, 110, 10, 18, true);
+  makeClouds('cloudsNear', 12, -4, 45, 14, 24, false);
+
+  // 바람에 비스듬히 날리는 겨울비
+  (function makeRain() {
+    const g = document.getElementById('rain');
+    for (let i = 0; i < 180; i++) {
+      const l = document.createElementNS(NS, 'line');
+      const near = Math.random() < 0.3;
+      const x = Math.random() * 470;
+      const len = near ? 14 : 8;
+      const dur = near ? 0.55 + Math.random() * 0.2 : 0.8 + Math.random() * 0.35;
+      l.setAttribute('x1', x.toFixed(1));
+      l.setAttribute('y1', '0');
+      l.setAttribute('x2', (x - len * 0.25).toFixed(1));
+      l.setAttribute('y2', len);
+      l.setAttribute('stroke-width', near ? '1.1' : '0.7');
+      l.setAttribute('stroke-opacity', (near ? 0.55 : 0.3 + Math.random() * 0.15).toFixed(2));
+      l.setAttribute('class', 'drop anim');
+      l.style.animationDuration = dur.toFixed(2) + 's';
+      l.style.animationDelay = (-Math.random() * dur).toFixed(2) + 's';
+      g.appendChild(l);
+    }
+  })();
+
+  const VOYAGE_MS = 60000; // 배가 수평선에 닿기까지 걸리는 시간
+
+  let running = false;
+  let startTime = 0;
+  let elapsed = 0;
+  let lastLapTotal = 0;
+  let laps = [];
+  let rafId = null;
+
+  function now() { return running ? elapsed + (performance.now() - startTime) : elapsed; }
+
+  function fmt(ms, html) {
+    const cs = Math.floor(ms / 10) % 100;
+    const s = Math.floor(ms / 1000) % 60;
+    const m = Math.floor(ms / 60000) % 60;
+    const h = Math.floor(ms / 3600000);
+    const p = n => String(n).padStart(2, '0');
+    const main = (h > 0 ? h + ':' : '') + p(m) + ':' + p(s);
+    return html ? `${main}<span class="ms">.${p(cs)}</span>` : `${main}.${p(cs)}`;
+  }
+
+  // 배 위치: 가까운 바다(왼쪽 아래)에서 수평선의 빛(오른쪽)으로
+  function placeShip(ms) {
+    const p = (ms % VOYAGE_MS) / VOYAGE_MS;
+    const e = 1 - Math.pow(1 - p, 1.6);
+    const x = 110 + (295 - 110) * e;
+    const y = 216 + (152 - 216) * e;
+    const s = 2.1 - (2.1 - 0.2) * e;
+    let o = 1;
+    if (p > 0.9) o = (1 - p) / 0.1;
+    if (ms >= VOYAGE_MS && p < 0.05) o = p / 0.05;
+    ship.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${s.toFixed(3)})`);
+    ship.setAttribute('opacity', o.toFixed(3));
+  }
+
+  function render() {
+    const t = now();
+    display.innerHTML = fmt(t, true);
+    placeShip(t);
+    if (running) rafId = requestAnimationFrame(render);
+  }
+
+  function toggle() {
+    if (running) {
+      elapsed = now();
+      running = false;
+      cancelAnimationFrame(rafId);
+      document.body.classList.remove('running');
+      startBtn.textContent = '출항';
+      startBtn.className = 'start';
+      lapBtn.textContent = '리셋';
+    } else {
+      startTime = performance.now();
+      running = true;
+      document.body.classList.add('running');
+      startBtn.textContent = '정박';
+      startBtn.className = 'stop';
+      lapBtn.textContent = '랩';
+      lapBtn.disabled = false;
+      render();
+    }
+  }
+
+  function lapOrReset() {
+    if (running) {
+      const total = now();
+      laps.unshift(total - lastLapTotal);
+      lastLapTotal = total;
+      renderLaps();
+    } else {
+      reset();
+    }
+  }
+
+  function reset() {
+    running = false;
+    cancelAnimationFrame(rafId);
+    document.body.classList.remove('running');
+    elapsed = 0;
+    lastLapTotal = 0;
+    laps = [];
+    lapBtn.textContent = '랩';
+    lapBtn.disabled = true;
+    startBtn.textContent = '출항';
+    startBtn.className = 'start';
+    render();
+    renderLaps();
+  }
+
+  function renderLaps() {
+    const min = Math.min(...laps), max = Math.max(...laps);
+    lapsEl.innerHTML = laps.map((t, i) => {
+      let cls = '';
+      if (laps.length > 1 && t === min) cls = 'best';
+      else if (laps.length > 1 && t === max) cls = 'worst';
+      return `<li class="${cls}"><span>${laps.length - i}번째 물결</span><span>${fmt(t)}</span></li>`;
+    }).join('');
+  }
+
+  startBtn.addEventListener('click', toggle);
+  lapBtn.addEventListener('click', lapOrReset);
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.key === 'l' || e.key === 'L') { if (running) lapOrReset(); }
+    else if (e.key === 'r' || e.key === 'R') { if (!running) reset(); }
+  });
+
+  render();
+</script>
+</body>
+</html>
